@@ -1,7 +1,14 @@
 require('dotenv').config();
 const express=require('express'),{Pool}=require('pg'),{fork}=require('child_process'),crypto=require('crypto'),path=require('path');
 const secret=process.env.SYSTEM_SECRET;if(!secret||secret.length<24||!process.env.DATABASE_URL)throw Error('Configure SYSTEM_SECRET (24+ caracteres) e DATABASE_URL');
-const pool=new Pool({connectionString:process.env.DATABASE_URL});
+const dbUrl = new URL(process.env.DATABASE_URL);
+for (const param of ['sslmode', 'sslrootcert', 'sslcert', 'sslkey', 'ssl', 'uselibpqcompat']) {
+    dbUrl.searchParams.delete(param);
+}
+const pool = new Pool({
+    connectionString: dbUrl.toString(),
+    ssl: { rejectUnauthorized: false }
+});
 const key=crypto.scryptSync(secret,'virtual-life-sl-v1',32);
 function seal(s){const iv=crypto.randomBytes(12),c=crypto.createCipheriv('aes-256-gcm',key,iv);return Buffer.concat([iv,c.update(s,'utf8'),c.final(),c.getAuthTag()]).toString('base64')}
 function open(s){const b=Buffer.from(s,'base64'),c=crypto.createDecipheriv('aes-256-gcm',key,b.subarray(0,12));c.setAuthTag(b.subarray(-16));return Buffer.concat([c.update(b.subarray(12,-16)),c.final()]).toString()}
