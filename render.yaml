@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: virtual-life-sl
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SYSTEM_SECRET
+        sync: false

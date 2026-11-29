@@ -1,1 +1,8 @@
-# 1bot
+# Virtual Life SL — protótipo de bot único
+1. Crie um repositório privado no GitHub e envie os arquivos da pasta.
+2. Render: New Blueprint, selecione o repositório (ou Web Service Docker). O plano starter é pago; verifique o preço antes de confirmar.
+3. Configure DATABASE_URL com a URI PostgreSQL do Aiven e SYSTEM_SECRET com uma chave aleatória de pelo menos 24 caracteres. Não altere a chave depois de cadastrar contas sem migrar a criptografia.
+4. Após deploy, abra /health. Configure SERVER e SECRET no script LSL e coloque-o em um prim privado, sem permissão de modificar para terceiros. Clique e cadastre uma conta própria autorizada.
+5. Painel web na URL principal: use SYSTEM_SECRET para entrar. Não publique a chave.
+
+Limitações: protótipo não compilado nem testado no Render ou Second Life. A versão do LibreMetaverse é flutuante e pode exigir ajustes de API/namespace/framework. Login, teleporte e reconexão precisam de validação real. O retorno verifica a região, não a posição dentro dela. A instalação aceita apenas uma conta, cadastrada pelo prim. Para trocar a conta, exclua a anterior. O painel e o prim controlam essa mesma conta. A tabela vl_single_bot é separada da versão anterior. A chave é administrativa global, portanto não distribua o prim a terceiros. O diálogo LSL não mascara a senha e outros scripts podem interceptar chat; use apenas contas de teste e ambiente controlado. HTTPS protege apenas o trecho prim-servidor. Não use para tráfego artificial; registre scripted agents e respeite as regras da grid. O monitor verifica disponibilidade, não garante funcionamento contínuo. Revogue o token GitHub exposto no script antigo. Não incluímos esse token.
