@@ -17,4 +17,16 @@ function auth(q,r,n){const a=Buffer.from(String(q.get('X-System-Key')||'')),b=Bu
 app.post('/api/control',auth,(q,r)=>serial(async()=>{if(!ready)return r.sendStatus(503);const b=q.body||{},act=b.action;if(act==='status')return r.json(status());if(account&&b.owner&&b.owner!==account.owner)return r.sendStatus(403);if(act==='add'){if(account)return r.status(409).json({error:'Exclua a conta anterior primeiro'});const names=String(b.name||'').trim().split(/[ .]+/);if(!names[0]||names.length>2||!b.password||!/^[0-9a-f-]{36}$/i.test(b.owner||''))return r.sendStatus(400);await save({first:names[0],last:names[1]||'Resident',password:seal(String(b.password)),owner:b.owner,url:destination(b),desired:true});start()}else{if(!account)return r.sendStatus(404);if(act==='start'){await save({...account,desired:true});start()}else if(act==='stop'){await save({...account,desired:false});await stop()}else if(act==='restart'){await stop();await save({...account,desired:true});start()}else if(act==='delete'){await save({...account,desired:false});await stop();await pool.query('DELETE FROM single_bot WHERE id=1');account=null}else if(act==='location'){const url=destination(b);await save({...account,url});await stop();start()}else if(act==='teleport'){if(!online||!child)return r.sendStatus(409);child.send({type:'GO_HOME'})}else return r.sendStatus(400)}return r.json(status())}).catch(()=>{if(!r.headersSent)r.status(500).json({error:'Falha de operação; verifique configuração do servidor'})}));
 function destination(b){if(!b.region||![b.x,b.y,b.z].every(v=>v!==undefined&&Number.isFinite(Number(v))&&Number(v)>=0))throw Error('Local inválido');return 'https://maps.secondlife.com/secondlife/'+encodeURIComponent(b.region)+'/'+[b.x,b.y,b.z].map(v=>Math.round(Number(v))).join('/')}
 async function main(){await pool.query('CREATE TABLE IF NOT EXISTS single_bot(id integer PRIMARY KEY CHECK(id=1),data jsonb NOT NULL)');account=(await pool.query('SELECT data FROM single_bot WHERE id=1')).rows[0]?.data||null;ready=true;start();setInterval(()=>serial(async()=>{if(child&&Date.now()-heartbeat>150000)await stop();if(!child&&Date.now()>=retryAt)start()}).catch(()=>{}),15000)}
-app.listen(process.env.PORT||10000,'0.0.0.0',()=>main().catch(()=>{console.error('Falha ao inicializar banco ou bot');process.exit(1)}));process.on('SIGTERM',()=>serial(stop).finally(()=>process.exit(0)));
+app.listen(process.env.PORT || 10000, '0.0.0.0', () => {
+    main().catch((err) => {
+        console.error('Falha ao inicializar banco ou bot:');
+        const message = String(err.message || 'Erro desconhecido');
+        console.error('Mensagem:', message.replace(/postgres(?:ql)?:\/\/[^\s]+/gi, '[DATABASE_URL ocultada]').replaceAll(secret, '[SECRET ocultado]'));
+        console.error('Codigo:', err.code || 'SEM_CODIGO');
+        process.exit(1);
+    });
+});
+
+process.on('SIGTERM', () => {
+    serial(stop).finally(() => process.exit(0));
+});
